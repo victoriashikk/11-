@@ -1,23 +1,35 @@
-import java.util.concurrent.atomic.AtomicInteger;
-
 public class Lucky {
-    static AtomicInteger x = new AtomicInteger(0);
-    static AtomicInteger count = new AtomicInteger(0);
+    private static int x = 0;
+    private static int count = 0;
+    private static final Object lock = new Object();
 
     static class LuckyThread extends Thread {
         @Override
         public void run() {
             while (true) {
-                int currentX = x.incrementAndGet();
+                int currentNumber;
 
-                if (currentX > 999999) break;
+                synchronized (lock) {
+                    if (x >= 999999) {
+                        break;
+                    }
+                    currentNumber = ++x;
+                }
 
-                if ((currentX % 10) + (currentX / 10) % 10 + (currentX / 100) % 10 ==
-                        (currentX / 1000) % 10 + (currentX / 10000) % 10 + (currentX / 100000) % 10) {
-                    System.out.println(currentX);
-                    count.incrementAndGet();
+                if (isLucky(currentNumber)) {
+                    System.out.println(currentNumber);
+
+                    synchronized (lock) {
+                        count++;
+                    }
                 }
             }
+        }
+
+        private boolean isLucky(int number) {
+            int sum1 = (number % 10) + (number / 10) % 10 + (number / 100) % 10;
+            int sum2 = (number / 1000) % 10 + (number / 10000) % 10 + (number / 100000) % 10;
+            return sum1 == sum2;
         }
     }
 
@@ -25,12 +37,15 @@ public class Lucky {
         Thread t1 = new LuckyThread();
         Thread t2 = new LuckyThread();
         Thread t3 = new LuckyThread();
+
         t1.start();
         t2.start();
         t3.start();
+
         t1.join();
         t2.join();
         t3.join();
-        System.out.println("Total: " + count.get());
+
+        System.out.println("Total: " + count);
     }
 }
